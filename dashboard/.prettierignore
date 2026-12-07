@@ -1,0 +1,6 @@
+.next
+node_modules
+next-env.d.ts
+lib/sample-run.json
+playwright-report
+test-results

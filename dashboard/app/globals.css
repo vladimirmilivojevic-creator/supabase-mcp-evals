@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* One dark theme. Series colours come from a validated categorical palette
+   (slot 1 blue = with tools, slot 2 orange = no-tool baseline). */
+:root {
+  color-scheme: dark;
+  --surface-0: #111111;
+  --surface-1: #191919;
+  --surface-2: #232323;
+  --border: #2e2e2e;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --series-tools: #338ced;
+  --series-baseline: #e76624;
+  --status-good: #0aac23;
+  --status-critical: #dc3c3d;
+  --status-warning: #fbb315;
+  --accent: #3ecf8e;
+}
+
+@theme inline {
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-tools: var(--series-tools);
+  --color-baseline: var(--series-baseline);
+  --color-good: var(--status-good);
+  --color-critical: var(--status-critical);
+  --color-warning: var(--status-warning);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--surface-0);
+  color: var(--text-primary);
+}
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
