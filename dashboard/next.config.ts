@@ -7,18 +7,17 @@ const nextConfig: NextConfig = {
   // The repository root has its own lockfile; trace and bundle from this app's folder.
   outputFileTracingRoot: process.cwd(),
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node", "pg"],
+  // transformers.js loads onnxruntime-node with a runtime require, which tracing cannot see.
+  // Only the linux x64 binary is included: that is what Vercel runs.
   outputFileTracingIncludes: {
-    "/api/mcp": [
+    "/api/**/*": [
       "./models/**/*",
-      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**/*",
+      "./node_modules/onnxruntime-node/package.json",
       "./node_modules/onnxruntime-node/dist/**/*",
+      "./node_modules/onnxruntime-node/lib/**/*",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**/*",
+      "./node_modules/onnxruntime-common/package.json",
       "./node_modules/onnxruntime-common/dist/**/*",
-    ],
-  },
-  outputFileTracingExcludes: {
-    "*": [
-      "./node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**/*",
-      "./node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**/*",
     ],
   },
   turbopack: {
