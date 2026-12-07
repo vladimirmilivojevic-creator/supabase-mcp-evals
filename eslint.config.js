@@ -15,6 +15,6 @@ export default tseslint.config(
   },
   {
     files: ["supabase/functions/**/*.ts"],
-    languageOptions: { globals: { Deno: "readonly", Supabase: "readonly" } },
+    languageOptions: { globals: { Deno: "readonly" } },
   },
 );

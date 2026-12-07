@@ -1,11 +1,19 @@
 // Supabase Edge Function: the MCP server over Streamable HTTP.
 // Stateless: createMcpHandler builds a fresh server per request, bound to that request's caller.
 
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { preflight, withCors } from "../_shared/cors.ts";
 import { createSupabaseBackend } from "../_shared/supabase-backend.ts";
 import { createServer } from "../_shared/tools.ts";
+
+// The Edge Runtime provides this global; only the part used here is declared.
+declare const Supabase: {
+  ai: {
+    Session: new (model: string) => {
+      run(input: string, options: { mean_pool: boolean; normalize: boolean }): Promise<unknown>;
+    };
+  };
+};
 
 // Built-in model of the Edge Runtime: 384-dimensional embeddings, no API key needed.
 const embedder = new Supabase.ai.Session("gte-small");

@@ -465,11 +465,10 @@
     // },
   },
 
-  // Both functions verify callers themselves: `mcp` forwards the caller's JWT to Postgres
-  // (RLS decides what it sees), `eval-ingest` checks a shared CI token.
+  // The MCP server authenticates callers itself: it forwards the caller's JWT to Postgres and
+  // RLS decides what it sees. Anonymous callers run as the anon role.
   "functions": {
     "mcp": { "verify_jwt": false },
-    "eval-ingest": { "verify_jwt": false },
   },
 
   "analytics": {
