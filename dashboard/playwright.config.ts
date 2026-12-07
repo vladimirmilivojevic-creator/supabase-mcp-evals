@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Runs against a production build. In CI the playground tests also hit the local Supabase stack
-// (NEXT_PUBLIC_SUPABASE_URL set); without it they are skipped.
+// Runs against a production build. The playground tests need a backend (E2E_PLAYGROUND=1): CI runs
+// them once against a local Supabase stack and once against plain Postgres (the live demo setup).
 export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,

@@ -57,8 +57,7 @@ jobs:
         env:
           # Only runs on main upload to the live dashboard; pull requests just gate.
           EVAL_INGEST_TOKEN: ${{ github.event_name != 'pull_request' && secrets.EVAL_INGEST_TOKEN || '' }}
-          EVAL_UPLOAD_URL: ${{ vars.LIVE_SUPABASE_URL }}
-          EVAL_UPLOAD_PUBLISHABLE_KEY: ${{ vars.LIVE_SUPABASE_PUBLISHABLE_KEY }}
+          EVAL_UPLOAD_URL: ${{ vars.LIVE_DEMO_URL && format('{0}/api/evals/ingest', vars.LIVE_DEMO_URL) || '' }}
         run: npm run eval
 
       - uses: actions/upload-artifact@v4

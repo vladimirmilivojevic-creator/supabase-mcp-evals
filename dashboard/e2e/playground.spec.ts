@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, "needs a running Supabase stack");
+// Needs a backend: a local Supabase stack, or Postgres with DATABASE_URL (the self-hosted demo).
+test.skip(!process.env.E2E_PLAYGROUND, "set E2E_PLAYGROUND=1 with a running backend");
 
 async function runQuery(page: Page, sql: string) {
   await page.getByLabel("safe_query: one read-only SELECT").fill(sql);

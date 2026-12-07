@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "node scripts/sync-shared.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/sync-shared.mjs && node scripts/migrate.mjs && node scripts/fetch-model.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -13,16 +15,22 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/client": "^2.4.0",
-    "@supabase/supabase-js": "^2.120.0",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "jose": "^6.3.0",
     "next": "16.5.1",
+    "pg": "^8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

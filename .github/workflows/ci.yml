@@ -85,7 +85,7 @@ jobs:
       - name: Playwright e2e
         working-directory: dashboard
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          E2E_PLAYGROUND: "1"
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
@@ -96,6 +96,75 @@ jobs:
         if: failure()
         with:
           name: playwright-report
+          path: dashboard/playwright-report
+
+  demo:
+    name: Live demo setup on plain Postgres (Vercel + Neon path)
+    needs: [checks]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Like Neon: the app connects as a database owner that can create roles but is not a superuser.
+      DATABASE_URL: postgres://demo_owner:demo_owner@127.0.0.1:5432/demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Create a non-superuser database owner
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1             -c "create role demo_owner login createrole password 'demo_owner'"             -c "create database demo owner demo_owner"
+          psql -h 127.0.0.1 -U postgres -d demo -v ON_ERROR_STOP=1             -c "create schema extensions authorization demo_owner"             -c "create extension vector with schema extensions"
+      - name: Install, migrate and build
+        working-directory: dashboard
+        env:
+          MIGRATE_ON_BUILD: "1"
+        run: |
+          npm ci
+          npm run build
+          # Builds run the migrations on every deploy: a second run must be a no-op.
+          node scripts/migrate.mjs
+      - name: HTTP checks (health, sign-in, bad token, ingest)
+        working-directory: dashboard
+        run: |
+          npm run start -- --port 3200 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3200/api/mcp/health && break; sleep 2; done
+          echo
+          curl -fsS http://127.0.0.1:3200/api/mcp/health | grep -q '"tables":5'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3200/api/auth/login             -H 'content-type: application/json' -d '{"email":"alice@acme.test","password":"wrong"}')
+          test "$code" = 401
+          curl -fsS -X POST http://127.0.0.1:3200/api/auth/login -H 'content-type: application/json'             -d '{"email":"alice@acme.test","password":"demo1234"}' | grep -q access_token
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3200/api/mcp             -H 'authorization: Bearer not-a-jwt' -H 'content-type: application/json' -d '{}')
+          test "$code" = 401
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3200/api/evals/ingest             -H 'content-type: application/json' -d '{"token":"wrong","run":{"id":"00000000-0000-4000-8000-000000000001"}}')
+          test "$code" = 401
+          curl -fsS -X OPTIONS http://127.0.0.1:3200/api/mcp -H 'origin: https://example.com'             -H 'access-control-request-method: POST' -H 'access-control-request-headers: mcp-method' -D - -o /dev/null             | grep -i 'access-control-allow-headers: mcp-method'
+      - name: Playwright e2e (playground over /api/mcp)
+        working-directory: dashboard
+        env:
+          E2E_PLAYGROUND: "1"
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Server log
+        if: failure()
+        run: cat "$RUNNER_TEMP/next.log" || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-demo
           path: dashboard/playwright-report
 
   docker:

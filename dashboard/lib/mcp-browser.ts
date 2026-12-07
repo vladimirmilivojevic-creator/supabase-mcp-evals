@@ -1,9 +1,8 @@
-// Browser side of the playground: sign in a demo user with Supabase Auth, then talk to the MCP
-// server with the official MCP client, sending the user's JWT. The server forwards that JWT to
+// Browser side of the playground: sign in a demo user, then talk to the MCP server with the
+// official MCP client, sending the user's JWT. The server runs each query as that user in
 // Postgres, so RLS decides what each user sees.
 
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { createClient } from "@supabase/supabase-js";
 import { DEMO_PASSWORD, MCP_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import { USERS, type DemoUser } from "./format";
 
@@ -22,16 +21,24 @@ export interface ToolOutput {
 export async function signIn(user: DemoUser): Promise<string | null> {
   const email = USERS[user].email;
   if (!email) return null;
-  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
+  // Supabase Auth's password grant, or the demo deployment's equivalent route.
+  const url = SUPABASE_URL ? `${SUPABASE_URL}/auth/v1/token?grant_type=password` : "/api/auth/login";
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
+    body: JSON.stringify({ email, password: DEMO_PASSWORD }),
   });
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password: DEMO_PASSWORD });
-  if (error || !data.session) throw new Error(error?.message ?? "sign-in failed");
-  return data.session.access_token;
+  const body = (await response.json().catch(() => ({}))) as {
+    access_token?: string;
+    error?: string;
+    msg?: string;
+  };
+  if (!response.ok || !body.access_token) throw new Error(body.error ?? body.msg ?? "sign-in failed");
+  return body.access_token;
 }
 
 export async function connect(accessToken: string | null): Promise<{ client: Client; tools: ToolInfo[] }> {
-  const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
+  const transport = new StreamableHTTPClientTransport(new URL(MCP_URL, window.location.origin), {
     requestInit: { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} },
   });
   const client = new Client({ name: "supabase-mcp-evals-playground", version: "1.0.0" });

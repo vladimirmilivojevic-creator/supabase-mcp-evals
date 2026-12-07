@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated copies (scripts/sync-shared.mjs) and the downloaded model.
+    "lib/shared/**",
+    "models/**",
   ]),
 ]);
 

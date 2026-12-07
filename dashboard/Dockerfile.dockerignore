@@ -1,0 +1,14 @@
+# Build context is the repository root (the image needs supabase/functions/_shared).
+**/node_modules
+**/.next
+.git
+.github
+coverage
+docs
+evals
+tests
+dashboard/e2e
+dashboard/models
+dashboard/lib/shared
+dashboard/test-results
+dashboard/playwright-report

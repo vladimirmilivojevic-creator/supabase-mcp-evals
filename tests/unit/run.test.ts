@@ -185,16 +185,20 @@ describe("buildRun and report", () => {
     const config = {
       ...configFromEnv({
         SUPABASE_URL: "http://127.0.0.1:54321",
-        EVAL_UPLOAD_URL: "https://ref.supabase.co",
+        EVAL_UPLOAD_URL: "https://demo.example.com/api/evals/ingest",
         EVAL_UPLOAD_PUBLISHABLE_KEY: "pk",
       }),
       ingestToken: "t",
     };
     await uploadRun(config, run);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://ref.supabase.co/rest/v1/rpc/ingest_eval_run");
+    expect(url).toBe("https://demo.example.com/api/evals/ingest");
     expect(new Headers(init.headers).get("apikey")).toBe("pk");
     expect(JSON.parse(String(init.body))).toMatchObject({ token: "t", run: { id: run.id } });
+
+    expect(configFromEnv({ SUPABASE_URL: "http://127.0.0.1:54321" }).uploadUrl).toBe(
+      "http://127.0.0.1:54321/rest/v1/rpc/ingest_eval_run",
+    );
 
     vi.stubGlobal("fetch", async () => new Response("invalid ingest token", { status: 401 }));
     await expect(uploadRun(config, run)).rejects.toThrow("401 invalid ingest token");

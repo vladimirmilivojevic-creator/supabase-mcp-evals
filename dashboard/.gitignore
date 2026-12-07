@@ -46,3 +46,7 @@ AGENTS.md
 # playwright
 /test-results/
 /playwright-report/
+
+# generated: copied from supabase/functions/_shared, and the embedding model
+/lib/shared/
+/models/

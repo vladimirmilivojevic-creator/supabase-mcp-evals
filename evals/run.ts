@@ -33,7 +33,8 @@ export interface HarnessConfig {
   repeats: number;
   taskFilter: string[] | null;
   ingestToken?: string;
-  /** Where finished runs are uploaded (the live project); defaults to the stack under test. */
+  /** Endpoint finished runs are posted to as { token, run }: the ingest_eval_run RPC of a Supabase
+   * project, or the live demo's /api/evals/ingest. Defaults to the stack under test. */
   uploadUrl: string;
   uploadKey: string;
   price: Price;
@@ -52,7 +53,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv): HarnessConfig {
     repeats: Math.max(1, Number(env.EVAL_REPEATS ?? 3)),
     taskFilter: env.EVAL_TASKS ? env.EVAL_TASKS.split(",").map((s) => s.trim()) : null,
     ingestToken: env.EVAL_INGEST_TOKEN || undefined,
-    uploadUrl: env.EVAL_UPLOAD_URL || supabaseUrl,
+    uploadUrl: env.EVAL_UPLOAD_URL || `${supabaseUrl}/rest/v1/rpc/ingest_eval_run`,
     uploadKey: env.EVAL_UPLOAD_PUBLISHABLE_KEY || (env.SUPABASE_PUBLISHABLE_KEY ?? ""),
     price: {
       ...DEFAULT_PRICE,
@@ -197,7 +198,7 @@ export async function accessToken(config: HarnessConfig, user: DemoUser): Promis
 }
 
 export async function uploadRun(config: HarnessConfig, run: EvalRun): Promise<void> {
-  const response = await fetch(`${config.uploadUrl}/rest/v1/rpc/ingest_eval_run`, {
+  const response = await fetch(config.uploadUrl, {
     method: "POST",
     headers: { apikey: config.uploadKey, "content-type": "application/json" },
     body: JSON.stringify({ token: config.ingestToken, run }),

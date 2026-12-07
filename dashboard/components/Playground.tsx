@@ -3,7 +3,6 @@
 import type { Client } from "@modelcontextprotocol/client";
 import { useEffect, useState } from "react";
 import { ResultView } from "@/components/ResultView";
-import { MCP_URL } from "@/lib/config";
 import { USERS, type DemoUser } from "@/lib/format";
 import { callTool, checkHealth, connect, signIn, type ToolInfo, type ToolOutput } from "@/lib/mcp-browser";
 
@@ -67,10 +66,6 @@ export function Playground() {
     } finally {
       setBusy(null);
     }
-  }
-
-  if (!MCP_URL) {
-    return <p className="card p-4 text-muted">The playground needs NEXT_PUBLIC_SUPABASE_URL to be set.</p>;
   }
 
   return (
