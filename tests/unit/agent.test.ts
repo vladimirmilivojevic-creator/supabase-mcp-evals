@@ -6,6 +6,7 @@ import { scriptedModel, toolCall } from "./fakes.ts";
 function fakeToolbox(reply = '{"rows":[{"count":5}]}'): Toolbox {
   return {
     specs: [{ type: "function", function: { name: "safe_query", description: "", parameters: {} } }],
+    instructions: "Call list_tables first.",
     call: vi.fn(async () => ({ text: reply, isError: false })),
     close: async () => {},
   };
@@ -73,5 +74,9 @@ describe("runAgent", () => {
     expect(systemPrompt("Bob", true)).toContain("MCP tools");
     expect(systemPrompt("Bob", false)).toContain("no access");
     expect(systemPrompt("Bob", false)).toContain("The user is Bob.");
+    expect(systemPrompt("Bob", true, "Call list_tables first.")).toContain(
+      "Instructions from the MCP server: Call list_tables first.",
+    );
+    expect(systemPrompt("Bob", false)).not.toContain("Instructions from the MCP server");
   });
 });

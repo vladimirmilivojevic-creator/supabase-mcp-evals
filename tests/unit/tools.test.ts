@@ -42,7 +42,27 @@ describe("MCP server over Streamable HTTP", () => {
       }),
     );
     const result = await toolbox.call("safe_query", { sql: "select statuz from tickets" });
-    expect(result).toEqual({ isError: true, text: 'Error: column "statuz" does not exist' });
+    expect(result).toEqual({
+      isError: true,
+      text: 'Error: column "statuz" does not exist. Call list_tables to see the tables and columns you can query.',
+    });
+  });
+
+  it("passes other backend errors through unchanged", async () => {
+    const toolbox = await inMemoryToolbox(
+      fakeBackend({
+        safeQuery: async () => {
+          throw new Error("canceling statement due to statement timeout");
+        },
+      }),
+    );
+    const result = await toolbox.call("safe_query", { sql: "select pg_sleep(5)" });
+    expect(result).toEqual({ isError: true, text: "Error: canceling statement due to statement timeout" });
+  });
+
+  it("exposes the server instructions to the client", async () => {
+    const toolbox = await inMemoryToolbox(fakeBackend());
+    expect(toolbox.instructions).toContain("Call list_tables first");
   });
 
   it("searches docs with a default limit of 5", async () => {

@@ -36,8 +36,12 @@ export interface McpBackend {
 
 export const SERVER_INSTRUCTIONS =
   "Read-only access to a Supabase project. Every call runs as the caller, so Row Level Security " +
-  "limits what you see. Call list_tables before writing SQL. Use search_docs for questions about " +
-  "Supabase features or the support handbook. You cannot change data.";
+  "already limits rows to the caller's organisation: never filter by user or organisation yourself. " +
+  "Call list_tables first and use only the table and column names it returns. Use search_docs for " +
+  "questions about Supabase features or the support handbook. You cannot change data.";
+
+// Appended to SQL errors an agent can fix by looking at the schema.
+const SCHEMA_HINT = "Call list_tables to see the tables and columns you can query.";
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -83,7 +87,8 @@ export function createServer(backend: McpBackend): McpServer {
       title: "Safe read-only SQL query",
       description:
         "Run one read-only Postgres SELECT (or WITH ... SELECT) as the caller and get rows as JSON. " +
-        "Row Level Security applies. Writes, DDL and multiple statements are rejected.",
+        "Use the table and column names from list_tables. Row Level Security already scopes rows to " +
+        "the caller. Writes, DDL and multiple statements are rejected.",
       inputSchema: z.object({
         sql: z.string().describe("A single SELECT statement, e.g. select count(*) from tickets"),
         max_rows: z
@@ -97,7 +102,11 @@ export function createServer(backend: McpBackend): McpServer {
     ({ sql, max_rows }) => {
       const guard = checkReadOnlySql(sql);
       if (!guard.ok) return Promise.resolve(fail(guard.reason));
-      return attempt(() => backend.safeQuery(guard.sql, clampMaxRows(max_rows)));
+      return attempt(() => backend.safeQuery(guard.sql, clampMaxRows(max_rows))).then((result) =>
+        result.isError && /does not exist/.test(result.content[0].text)
+          ? fail(`${result.content[0].text.replace(/^Error: /, "")}. ${SCHEMA_HINT}`)
+          : result,
+      );
     },
   );
 

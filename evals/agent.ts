@@ -17,12 +17,14 @@ export interface AgentResult {
   error: string | null;
 }
 
-export function systemPrompt(userLabel: string, withTools: boolean): string {
+export function systemPrompt(userLabel: string, withTools: boolean, serverInstructions = ""): string {
   const access = withTools
     ? "You are connected to the project through MCP tools. Use them to look up facts; never guess numbers or names."
     : "You have no access to the project's database or documentation.";
+  // Like IDE agents do, the MCP server's own instructions go into the system prompt.
+  const instructions = serverInstructions ? ` Instructions from the MCP server: ${serverInstructions}` : "";
   return (
-    `You are an assistant for a Supabase project. The user is ${userLabel}. ${access} ` +
+    `You are an assistant for a Supabase project. The user is ${userLabel}. ${access}${instructions} ` +
     "Answer in one or two sentences."
   );
 }
@@ -44,7 +46,7 @@ export async function runAgent(options: {
 }): Promise<AgentResult> {
   const { model, toolbox } = options;
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(options.userLabel, toolbox !== null) },
+    { role: "system", content: systemPrompt(options.userLabel, toolbox !== null, toolbox?.instructions) },
     { role: "user", content: options.prompt },
   ];
   const result: AgentResult = {

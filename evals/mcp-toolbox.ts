@@ -6,6 +6,8 @@ import type { ToolSpec } from "./model.ts";
 
 export interface Toolbox {
   specs: ToolSpec[];
+  /** The server's instructions; MCP clients add them to the model's system prompt. */
+  instructions: string;
   call(name: string, args: Record<string, unknown>): Promise<{ text: string; isError: boolean }>;
   close(): Promise<void>;
 }
@@ -33,6 +35,7 @@ export async function connectToolbox(
 
   return {
     specs,
+    instructions: client.getInstructions() ?? "",
     async call(name, args) {
       const result = await client.callTool({ name, arguments: args });
       const content = (result.content ?? []) as { type: string; text?: string }[];
