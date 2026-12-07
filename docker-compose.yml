@@ -1,0 +1,40 @@
+# Run the eval harness with a local model, and the dashboard, next to a local Supabase stack.
+#   supabase start && supabase functions serve      (the stack itself is managed by the Supabase CLI)
+#   docker compose up -d ollama dashboard
+#   docker compose run --rm evals
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    # Pull the default model once the server is up, then keep serving.
+    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 3 && ollama pull ${EVAL_MODEL:-qwen2.5:3b} && wait"]
+
+  evals:
+    build: .
+    depends_on:
+      - ollama
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:-http://host.docker.internal:54321}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      EVAL_BASE_URL: http://ollama:11434/v1
+      EVAL_MODEL: ${EVAL_MODEL:-qwen2.5:3b}
+      EVAL_REPEATS: ${EVAL_REPEATS:-3}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./evals/results:/app/evals/results
+
+  dashboard:
+    build:
+      context: ./dashboard
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://127.0.0.1:54321}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+    ports:
+      - "3000:3000"
+
+volumes:
+  ollama-models:

@@ -1,0 +1,71 @@
+name: Evals
+
+# Runs the agent task suite with MCP tools and against a no-tool baseline, using a small open
+# model served by Ollama on the runner: no API key, no cost. The gate fails the job on regression.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "docs-corpus/**"
+      - "evals/**"
+      - ".github/workflows/evals.yml"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - "docs-corpus/**"
+      - "evals/**"
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: Repeats per task and mode
+        default: "3"
+      model:
+        description: Ollama model
+        default: qwen2.5:3b
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EVAL_MODEL: ${{ inputs.model || 'qwen2.5:3b' }}
+      EVAL_REPEATS: ${{ inputs.repeats || '3' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Start Ollama and pull the model
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:latest
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 2; done
+          docker exec ollama ollama pull "$EVAL_MODEL"
+
+      - uses: ./.github/actions/supabase-stack
+
+      - name: Run the eval suite
+        env:
+          # Only runs on main upload to the live dashboard; pull requests just gate.
+          EVAL_INGEST_TOKEN: ${{ github.event_name != 'pull_request' && secrets.EVAL_INGEST_TOKEN || '' }}
+          EVAL_UPLOAD_URL: ${{ vars.LIVE_SUPABASE_URL }}
+          EVAL_UPLOAD_PUBLISHABLE_KEY: ${{ vars.LIVE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run eval
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/latest.json
+
+      - name: Quality gate
+        run: npm run eval:gate

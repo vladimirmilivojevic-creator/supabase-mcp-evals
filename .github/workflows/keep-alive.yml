@@ -1,0 +1,15 @@
+name: Keep demo awake
+
+# Free Supabase projects pause after a week without activity. The health endpoint runs a query,
+# so one ping a day keeps the live demo available.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the MCP server health check
+        run: curl -fsS --retry 3 --retry-delay 10 "${{ vars.LIVE_SUPABASE_URL }}/functions/v1/mcp/health"

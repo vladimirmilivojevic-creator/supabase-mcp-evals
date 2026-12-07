@@ -1,0 +1,8 @@
+node_modules
+dashboard
+coverage
+evals/results
+.git
+.github
+docs
+supabase/seed
