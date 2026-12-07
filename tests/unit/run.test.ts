@@ -37,6 +37,8 @@ describe("configFromEnv", () => {
     expect(config.taskFilter).toEqual(["a", "b"]);
     expect(config.price.input_per_mtok).toBe(1);
     expect(config.modelApiKey).toBeUndefined();
+    expect(config.serverInstructions).toBe(false);
+    expect(configFromEnv({ EVAL_SERVER_INSTRUCTIONS: "1" }).serverInstructions).toBe(true);
   });
 });
 

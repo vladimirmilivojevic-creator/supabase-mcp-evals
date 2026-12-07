@@ -43,10 +43,19 @@ export async function runAgent(options: {
   toolbox: Toolbox | null;
   userLabel: string;
   prompt: string;
+  /** Add the server's instructions to the system prompt, as many MCP clients do. */
+  serverInstructions?: boolean;
 }): Promise<AgentResult> {
   const { model, toolbox } = options;
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(options.userLabel, toolbox !== null, toolbox?.instructions) },
+    {
+      role: "system",
+      content: systemPrompt(
+        options.userLabel,
+        toolbox !== null,
+        options.serverInstructions ? toolbox?.instructions : "",
+      ),
+    },
     { role: "user", content: options.prompt },
   ];
   const result: AgentResult = {

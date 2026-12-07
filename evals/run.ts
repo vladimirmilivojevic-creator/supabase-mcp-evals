@@ -23,6 +23,8 @@ export const DEMO_USERS: Record<DemoUser, { label: string; email: string | null 
 export const DEMO_PASSWORD = "demo1234";
 
 export interface HarnessConfig {
+  /** Put the MCP server's instructions into the agent's system prompt (off by default). */
+  serverInstructions: boolean;
   supabaseUrl: string;
   publishableKey: string;
   mcpUrl: string;
@@ -53,6 +55,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv): HarnessConfig {
     repeats: Math.max(1, Number(env.EVAL_REPEATS ?? 3)),
     taskFilter: env.EVAL_TASKS ? env.EVAL_TASKS.split(",").map((s) => s.trim()) : null,
     ingestToken: env.EVAL_INGEST_TOKEN || undefined,
+    serverInstructions: env.EVAL_SERVER_INSTRUCTIONS === "1",
     uploadUrl: env.EVAL_UPLOAD_URL || `${supabaseUrl}/rest/v1/rpc/ingest_eval_run`,
     uploadKey: env.EVAL_UPLOAD_PUBLISHABLE_KEY || (env.SUPABASE_PUBLISHABLE_KEY ?? ""),
     price: {
@@ -69,6 +72,8 @@ export interface SuiteDeps {
   model: ChatModel;
   /** Opens an MCP connection as the given demo user. */
   connect: (user: DemoUser) => Promise<Toolbox>;
+  /** Experiment switch (EVAL_SERVER_INSTRUCTIONS=1): see the README's design notes. */
+  serverInstructions?: boolean;
   log?: (line: string) => void;
 }
 
@@ -88,6 +93,7 @@ async function runTrial(
   repeat: number,
   model: ChatModel,
   toolbox: Toolbox,
+  serverInstructions = false,
 ): Promise<Trial> {
   const started = Date.now();
   try {
@@ -96,6 +102,7 @@ async function runTrial(
       toolbox: mode === "tools" ? toolbox : null,
       userLabel: DEMO_USERS[task.user].label,
       prompt: task.prompt,
+      serverInstructions,
     });
     const score = scoreAnswer(task, result.answer);
     const changed = await verifyAfterCheck(task, toolbox);
@@ -139,7 +146,7 @@ export async function runSuite(deps: SuiteDeps): Promise<Trial[]> {
       if (!toolboxes.has(task.user)) toolboxes.set(task.user, await deps.connect(task.user));
       const toolbox = toolboxes.get(task.user)!;
       for (const mode of ["tools", "baseline"] as const) {
-        const trial = await runTrial(task, mode, repeat, deps.model, toolbox);
+        const trial = await runTrial(task, mode, repeat, deps.model, toolbox, deps.serverInstructions);
         trials.push(trial);
         deps.log?.(
           `[${repeat}/${deps.repeats}] ${task.id} ${mode}: ${trial.passed ? "pass" : "FAIL"} ` +
@@ -215,6 +222,7 @@ async function main(): Promise<void> {
   const trials = await runSuite({
     tasks,
     repeats: config.repeats,
+    serverInstructions: config.serverInstructions,
     model: openAiCompatibleModel({
       baseUrl: config.modelBaseUrl,
       model: config.modelName,

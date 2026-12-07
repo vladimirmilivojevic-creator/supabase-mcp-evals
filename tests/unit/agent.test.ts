@@ -70,6 +70,15 @@ describe("runAgent", () => {
     expect(result.answer).toBe("done");
   });
 
+  it("adds the server's instructions only when asked to", async () => {
+    for (const serverInstructions of [false, true]) {
+      const { model, calls } = scriptedModel([{ content: "ok" }]);
+      await runAgent({ model, toolbox: fakeToolbox(), userLabel: "A", prompt: "q", serverInstructions });
+      const system = String(calls[0][0][0].content);
+      expect(system.includes("Call list_tables first.")).toBe(serverInstructions);
+    }
+  });
+
   it("tells the model whether it has tools", () => {
     expect(systemPrompt("Bob", true)).toContain("MCP tools");
     expect(systemPrompt("Bob", false)).toContain("no access");
