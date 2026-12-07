@@ -1,0 +1,5 @@
+{
+  "tools_success_rate": 0.75,
+  "tolerance": 0.1,
+  "min_uplift": 0.3
+}
