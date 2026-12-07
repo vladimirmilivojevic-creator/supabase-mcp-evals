@@ -8,8 +8,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: "Supabase MCP Evals",
-  description:
-    "RLS-aware MCP server on Supabase Edge Functions, measured by an eval harness against a no-tool baseline.",
+  description: "RLS-aware MCP server for Supabase, measured by an eval harness against a no-tool baseline.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

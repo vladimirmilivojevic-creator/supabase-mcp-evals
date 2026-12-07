@@ -96,9 +96,9 @@ export function Playground() {
           ))}
         </div>
         <p className="mt-3 text-xs text-muted">
-          Demo users sign in with Supabase Auth (password demo1234). The MCP server receives the user&apos;s
-          JWT and forwards it to Postgres; it never uses the secret key. Run the same query as Alice and as
-          Bob: Row Level Security returns different rows.
+          Demo users sign in with a password (demo1234) and get a JWT. The MCP server runs every query as that
+          user&apos;s Postgres role, never as an admin. Run the same query as Alice and as Bob: Row Level
+          Security returns different rows.
         </p>
         {session && (
           <p className="mt-3 text-sm" data-testid="session">

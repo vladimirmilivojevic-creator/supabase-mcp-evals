@@ -19,8 +19,8 @@ export default async function Home() {
         <h1 className="text-3xl font-semibold">Does the MCP server make agents better?</h1>
         <p className="mt-2 max-w-3xl text-muted">
           An agent answers the same task suite twice: once with this project&apos;s read-only, RLS-aware MCP
-          tools (running on Supabase Edge Functions) and once with no tools. Every task repeats to measure
-          variance, every model call is counted in tokens, and CI fails if the tools regress.{" "}
+          tools and once with no tools. In CI the tools run on Supabase Edge Functions. Every task repeats to
+          measure variance, every model call is counted in tokens, and CI fails if the tools regress.{" "}
           <Link href="/playground" className="text-accent hover:underline">
             Try the tools yourself →
           </Link>

@@ -8,3 +8,8 @@ export const MCP_URL =
   process.env.NEXT_PUBLIC_MCP_URL ?? (SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/mcp` : "/api/mcp");
 export const REPO_URL = "https://github.com/vladimirmilivojevic-creator/supabase-mcp-evals";
 export const DEMO_PASSWORD = "demo1234";
+
+/** Where this deployment's MCP server runs, for the page copy. */
+export const SERVER_HOST = SUPABASE_URL
+  ? "a Supabase Edge Function"
+  : "this app's API route on Vercel, with Neon Postgres (the same tools as the Edge Function)";
